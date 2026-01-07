@@ -159,6 +159,57 @@ def create_patient():
     return render_template('create_patient.html', form=form)
 
 
+@bp.route('/patient/<int:patient_id>/update', methods=['GET', 'POST'])
+@login_required
+def update_patient(patient_id):
+    if not (current_user.is_doctor() or current_user.is_admin()):
+        flash('Only doctors can update patient records', 'danger')
+        return redirect(url_for('main.dashboard'))
+    
+    patient = Patient.query.get_or_404(patient_id)
+    
+    form = PatientForm()
+    form.submit.label.text = 'Update Patient'
+    
+    if form.validate_on_submit():
+        # Check if patient_id already exists for another patient
+        existing_patient = Patient.query.filter_by(patient_id=form.patient_id.data).first()
+        if existing_patient and existing_patient.id != patient_id:
+            flash('Patient ID already exists', 'danger')
+            return redirect(url_for('main.update_patient', patient_id=patient_id))
+        
+        patient.patient_id = form.patient_id.data
+        patient.first_name = form.first_name.data
+        patient.last_name = form.last_name.data
+        patient.date_of_birth = form.date_of_birth.data
+        patient.gender = form.gender.data
+        patient.phone = form.phone.data
+        patient.email = form.email.data
+        patient.address = form.address.data
+        patient.emergency_contact = form.emergency_contact.data
+        patient.emergency_phone = form.emergency_phone.data
+        
+        db.session.commit()
+        
+        flash(f'Patient {patient.first_name} {patient.last_name} updated successfully', 'success')
+        return redirect(url_for('main.patient_detail', patient_id=patient.id))
+    
+    # Pre-fill form with existing data
+    if request.method == 'GET':
+        form.patient_id.data = patient.patient_id
+        form.first_name.data = patient.first_name
+        form.last_name.data = patient.last_name
+        form.date_of_birth.data = patient.date_of_birth
+        form.gender.data = patient.gender
+        form.phone.data = patient.phone
+        form.email.data = patient.email
+        form.address.data = patient.address
+        form.emergency_contact.data = patient.emergency_contact
+        form.emergency_phone.data = patient.emergency_phone
+    
+    return render_template('update_patient.html', form=form, patient=patient)
+
+
 @bp.route('/patient/<int:patient_id>')
 @login_required
 def patient_detail(patient_id):
