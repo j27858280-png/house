@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - House of Christ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-2 sidebar d-none d-lg-block">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.dashboard') }}">
+                        <i class="bi bi-house-door"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.patients_list') }}">
+                        <i class="bi bi-people"></i> Patients
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.create_patient') }}">
+                        <i class="bi bi-file-person"></i> New Patient
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ url_for('main.manage_users') }}">
+                        <i class="bi bi-key"></i> User Management
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-10 main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="bi bi-shield-lock"></i> User Management</h1>
+                <a href="{{ url_for('main.create_user') }}" class="btn btn-primary">
+                    <i class="bi bi-person-plus"></i> Create New User
+                </a>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">System Users</h5>
+                </div>
+                <div class="card-body">
+                    {% if users %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Created Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td><strong>{{ user.username }}</strong></td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if user.role == 'admin' %}bg-danger
+                                            {% elif user.role == 'doctor' %}bg-primary
+                                            {% else %}bg-success{% endif %}">
+                                            {{ user.role.upper() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if user.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                Actions
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <h6 class="dropdown-header">Change Role</h6>
+                                                </li>
+                                                {% if user.role != 'admin' %}
+                                                <li>
+                                                    <form method="POST" action="{{ url_for('main.update_user_role', user_id=user.id) }}" style="display:inline;">
+                                                        <input type="hidden" name="role" value="admin">
+                                                        <button type="submit" class="dropdown-item">Admin</button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                                {% if user.role != 'doctor' %}
+                                                <li>
+                                                    <form method="POST" action="{{ url_for('main.update_user_role', user_id=user.id) }}" style="display:inline;">
+                                                        <input type="hidden" name="role" value="doctor">
+                                                        <button type="submit" class="dropdown-item">Doctor</button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                                {% if user.role != 'nurse' %}
+                                                <li>
+                                                    <form method="POST" action="{{ url_for('main.update_user_role', user_id=user.id) }}" style="display:inline;">
+                                                        <input type="hidden" name="role" value="nurse">
+                                                        <button type="submit" class="dropdown-item">Nurse</button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item" href="{{ url_for('main.manage_user_permissions', user_id=user.id) }}">
+                                                        <i class="bi bi-shield-check"></i> Manage Permissions
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <h6 class="dropdown-header">Account Status</h6>
+                                                </li>
+                                                <li>
+                                                    <form method="POST" action="{{ url_for('main.toggle_user_status', user_id=user.id) }}" style="display:inline;">
+                                                        {% if user.is_active %}
+                                                        <button type="submit" class="dropdown-item text-warning" onclick="return confirm('Deactivate this user?');">
+                                                            <i class="bi bi-x-circle"></i> Deactivate
+                                                        </button>
+                                                        {% else %}
+                                                        <button type="submit" class="dropdown-item text-success">
+                                                            <i class="bi bi-check-circle"></i> Activate
+                                                        </button>
+                                                        {% endif %}
+                                                    </form>
+                                                </li>
+                                                {% if user.id != current_user.id %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <form method="POST" action="{{ url_for('main.delete_user', user_id=user.id) }}" style="display:inline;" onsubmit="return confirm('Delete user?');">
+                                                        <button type="submit" class="dropdown-item text-danger">
+                                                            <i class="bi bi-trash"></i> Delete User
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                {% endif %}
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No users in the system.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- User Statistics -->
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted">Total Users</h6>
+                            <h2 style="color: #667eea;">{{ users|length }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted">Active Users</h6>
+                            <h2 style="color: #28a745;">{{ users|selectattr('is_active', 'true')|list|length }}</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h6 class="card-title text-muted">Doctors & Nurses</h6>
+                            <h2 style="color: #007bff;">{{ users|rejectattr('role', 'equalto', 'admin')|list|length }}</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Details - House of Christ{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row mb-4">
+        <div class="col-lg-12">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h1>{{ patient.first_name }} {{ patient.last_name }}</h1>
+                    <p class="text-muted">Patient ID: <strong>{{ patient.patient_id }}</strong></p>
+                </div>
+                <div>
+                    {% if current_user.is_doctor() or current_user.is_admin() %}
+                    <div class="btn-group" role="group">
+                        <a href="{{ url_for('main.create_visit', patient_id=patient.id) }}" class="btn btn-success">
+                            <i class="bi bi-calendar-check"></i> Record Visit
+                        </a>
+                        <a href="{{ url_for('main.create_medical_record', patient_id=patient.id) }}" class="btn btn-primary">
+                            <i class="bi bi-file-text"></i> New Medical Record
+                        </a>
+                        <a href="{{ url_for('main.upload_report', patient_id=patient.id) }}" class="btn btn-info">
+                            <i class="bi bi-upload"></i> Upload Report
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% if current_user.is_admin() %}
+                    <form method="POST" action="{{ url_for('main.delete_patient', patient_id=patient.id) }}" style="display:inline;" onsubmit="return confirm('Delete patient and all records?');">
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash"></i> Delete Patient
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Info Card -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Personal Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-5">Date of Birth:</dt>
+                        <dd class="col-sm-7">{{ patient.date_of_birth.strftime('%Y-%m-%d') }}</dd>
+
+                        <dt class="col-sm-5">Gender:</dt>
+                        <dd class="col-sm-7">{{ 'Male' if patient.gender == 'M' else 'Female' if patient.gender == 'F' else 'Other' }}</dd>
+
+                        <dt class="col-sm-5">Phone:</dt>
+                        <dd class="col-sm-7">{{ patient.phone or 'N/A' }}</dd>
+
+                        <dt class="col-sm-5">Email:</dt>
+                        <dd class="col-sm-7">{{ patient.email or 'N/A' }}</dd>
+
+                        <dt class="col-sm-5">Address:</dt>
+                        <dd class="col-sm-7">{{ patient.address or 'N/A' }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Emergency Contact</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-5">Name:</dt>
+                        <dd class="col-sm-7">{{ patient.emergency_contact or 'N/A' }}</dd>
+
+                        <dt class="col-sm-5">Phone:</dt>
+                        <dd class="col-sm-7">{{ patient.emergency_phone or 'N/A' }}</dd>
+
+                        <dt class="col-sm-5">Created By:</dt>
+                        <dd class="col-sm-7">{{ patient.created_by_user.username }}</dd>
+
+                        <dt class="col-sm-5">Created Date:</dt>
+                        <dd class="col-sm-7">{{ patient.created_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="medical-tab" data-bs-toggle="tab" data-bs-target="#medical" type="button">
+                <i class="bi bi-file-medical"></i> Medical Records
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="visits-tab" data-bs-toggle="tab" data-bs-target="#visits" type="button">
+                <i class="bi bi-calendar"></i> Visits ({{ visits|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="reports-tab" data-bs-toggle="tab" data-bs-target="#reports" type="button">
+                <i class="bi bi-file-pdf"></i> Reports ({{ reports|length }})
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Medical Records Tab -->
+        <div class="tab-pane fade show active" id="medical" role="tabpanel">
+            {% if medical_records %}
+                {% for record in medical_records %}
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">Medical Record - {{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</h6>
+                            <small class="text-muted">By: {{ record.created_by_user.username }}</small>
+                        </div>
+                        <div>
+                            {% if current_user.is_doctor() or current_user.is_admin() %}
+                            <a href="{{ url_for('main.update_medical_record', record_id=record.id) }}" class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            {% endif %}
+                            {% if current_user.is_admin() %}
+                            <form method="POST" action="{{ url_for('main.delete_medical_record', record_id=record.id) }}" style="display:inline;" onsubmit="return confirm('Delete this medical record?');">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Diagnosis</h6>
+                                <p>{{ record.diagnosis }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Treatment</h6>
+                                <p>{{ record.treatment or 'N/A' }}</p>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Medications</h6>
+                                <p>{{ record.medications or 'N/A' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Allergies</h6>
+                                <p>{{ record.allergies or 'N/A' }}</p>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Chronic Diseases</h6>
+                                <p>{{ record.chronic_diseases or 'N/A' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Additional Notes</h6>
+                                <p>{{ record.notes or 'N/A' }}</p>
+                            </div>
+                        </div>
+                        <small class="text-muted">Last Updated: {{ record.updated_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No medical records found. {% if current_user.is_doctor() or current_user.is_admin() %}<a href="{{ url_for('main.create_medical_record', patient_id=patient.id) }}">Create one now</a>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Visits Tab -->
+        <div class="tab-pane fade" id="visits" role="tabpanel">
+            {% if visits %}
+                {% for visit in visits %}
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0">{{ visit.visit_type }} - {{ visit.visit_date.strftime('%Y-%m-%d %H:%M') }}</h6>
+                            <small class="text-muted">By: {{ visit.visited_by_user.username }}</small>
+                        </div>
+                        {% if current_user.is_admin() %}
+                        <form method="POST" action="{{ url_for('main.delete_visit', visit_id=visit.id) }}" style="display:inline;" onsubmit="return confirm('Delete this visit record?');">
+                            <button type="submit" class="btn btn-sm btn-danger">
+                                <i class="bi bi-trash"></i> Delete
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Symptoms</h6>
+                                <p>{{ visit.symptoms or 'N/A' }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Diagnosis</h6>
+                                <p>{{ visit.diagnosis }}</p>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <h6>Treatment Plan</h6>
+                                <p>{{ visit.treatment_plan or 'N/A' }}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <h6>Notes</h6>
+                            <p>{{ visit.notes or 'N/A' }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No visits recorded. {% if current_user.is_doctor() or current_user.is_admin() %}<a href="{{ url_for('main.create_visit', patient_id=patient.id) }}">Record a visit</a>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Reports Tab -->
+        <div class="tab-pane fade" id="reports" role="tabpanel">
+            {% if reports %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Report Type</th>
+                            <th>File Name</th>
+                            <th>Uploaded By</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                        <tr>
+                            <td><strong>{{ report.report_type }}</strong></td>
+                            <td>{{ report.file_name }}</td>
+                            <td>{{ report.uploader.username }}</td>
+                            <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <a href="{{ url_for('main.download_report', report_id=report.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-download"></i> Download
+                                </a>
+                                {% if current_user.is_admin() %}
+                                <form method="POST" action="{{ url_for('main.delete_report', report_id=report.id) }}" style="display:inline;" onsubmit="return confirm('Delete this report?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="bi bi-trash"></i> Delete
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info" role="alert">
+                No reports uploaded. {% if current_user.is_authenticated %}<a href="{{ url_for('main.upload_report', patient_id=patient.id) }}">Upload a report</a>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

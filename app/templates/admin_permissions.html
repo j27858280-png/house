@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Permissions Management - House of Christ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-2 sidebar d-none d-lg-block">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.dashboard') }}">
+                        <i class="bi bi-house-door"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.manage_users') }}">
+                        <i class="bi bi-people"></i> Users
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ url_for('main.manage_permissions_list') }}">
+                        <i class="bi bi-shield-check"></i> Permissions
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-10 main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="bi bi-shield-check"></i> Permissions Management</h1>
+            </div>
+
+            <div class="alert alert-info" role="alert">
+                <i class="bi bi-info-circle"></i> 
+                <strong>System Administrator Only:</strong> Manage detailed permissions for each user
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Users & Permissions</h5>
+                </div>
+                <div class="card-body">
+                    {% if users %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Permissions</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td><strong>{{ user.username }}</strong></td>
+                                    <td>{{ user.email }}</td>
+                                    <td>
+                                        {% if user.is_system_admin() %}
+                                        <span class="badge bg-danger">System Admin</span>
+                                        {% elif user.role == 'admin' %}
+                                        <span class="badge bg-warning">Admin</span>
+                                        {% elif user.role == 'doctor' %}
+                                        <span class="badge bg-primary">Doctor</span>
+                                        {% else %}
+                                        <span class="badge bg-success">Nurse</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.is_active %}
+                                        <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.is_system_admin() %}
+                                        <span class="badge bg-info">All Permissions</span>
+                                        {% elif user.permissions %}
+                                        <small>
+                                            {% set count = [
+                                                user.permissions.can_create_patient,
+                                                user.permissions.can_edit_patient,
+                                                user.permissions.can_delete_patient,
+                                                user.permissions.can_create_medical_record,
+                                                user.permissions.can_edit_medical_record,
+                                                user.permissions.can_delete_medical_record,
+                                                user.permissions.can_create_visit,
+                                                user.permissions.can_edit_visit,
+                                                user.permissions.can_delete_visit,
+                                                user.permissions.can_upload_report,
+                                                user.permissions.can_delete_report,
+                                                user.permissions.can_create_user,
+                                                user.permissions.can_edit_user,
+                                                user.permissions.can_delete_user,
+                                                user.permissions.can_manage_permissions
+                                            ] | sum %}
+                                            {{ count }}/15 permissions
+                                        </small>
+                                        {% else %}
+                                        <small>Default role permissions</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if not user.is_system_admin() %}
+                                        <a href="{{ url_for('main.manage_user_permissions', user_id=user.id) }}" class="btn btn-sm btn-warning">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        {% else %}
+                                        <span class="badge bg-secondary">No changes</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">No users in the system.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Permission Legend -->
+            <div class="row mt-4">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Permission Categories</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <h6><i class="bi bi-people"></i> Patient Management</h6>
+                                    <small class="text-muted">
+                                        • Create Patient<br>
+                                        • Edit Patient<br>
+                                        • Delete Patient
+                                    </small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6><i class="bi bi-file-medical"></i> Medical Records</h6>
+                                    <small class="text-muted">
+                                        • Create Record<br>
+                                        • Edit Record<br>
+                                        • Delete Record
+                                    </small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6><i class="bi bi-calendar-check"></i> Visit Management</h6>
+                                    <small class="text-muted">
+                                        • Create Visit<br>
+                                        • Edit Visit<br>
+                                        • Delete Visit
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <h6><i class="bi bi-file-pdf"></i> Report Management</h6>
+                                    <small class="text-muted">
+                                        • Upload Report<br>
+                                        • Delete Report
+                                    </small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6><i class="bi bi-key"></i> User Management</h6>
+                                    <small class="text-muted">
+                                        • Create User<br>
+                                        • Edit User<br>
+                                        • Delete User
+                                    </small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <h6><i class="bi bi-shield-check"></i> Admin Functions</h6>
+                                    <small class="text-muted">
+                                        • Manage Permissions<br>
+                                        <br>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

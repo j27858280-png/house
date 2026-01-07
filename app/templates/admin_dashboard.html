@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - House of Christ{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-2 sidebar d-none d-lg-block">
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link active" href="{{ url_for('main.dashboard') }}">
+                        <i class="bi bi-house-door"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.patients_list') }}">
+                        <i class="bi bi-people"></i> All Patients
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.create_patient') }}">
+                        <i class="bi bi-file-person"></i> New Patient
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.manage_users') }}">
+                        <i class="bi bi-key"></i> User Management
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-10 main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1><i class="bi bi-speedometer2"></i> Admin Dashboard</h1>
+            </div>
+
+            <!-- Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <h6 class="card-title text-white-50">Total Users</h6>
+                            <h2>{{ total_users }}</h2>
+                            <p class="mb-0"><small><i class="bi bi-people-fill"></i> System users</small></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <h6 class="card-title text-white-50">Total Patients</h6>
+                            <h2>{{ total_patients }}</h2>
+                            <p class="mb-0"><small><i class="bi bi-hospital"></i> In database</small></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <h6 class="card-title text-white-50">Total Visits</h6>
+                            <h2>{{ total_visits }}</h2>
+                            <p class="mb-0"><small><i class="bi bi-calendar-check"></i> Recorded</small></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Recent Patients</h5>
+                            <a href="{{ url_for('main.patients_list') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_patients %}
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Patient ID</th>
+                                            <th>Name</th>
+                                            <th>Created By</th>
+                                            <th>Created Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for patient in recent_patients %}
+                                        <tr>
+                                            <td><strong>{{ patient.patient_id }}</strong></td>
+                                            <td>{{ patient.first_name }} {{ patient.last_name }}</td>
+                                            <td>{{ patient.created_by_user.username }}</td>
+                                            <td>{{ patient.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>
+                                                <a href="{{ url_for('main.patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-primary">View</a>
+                                                <form method="POST" action="{{ url_for('main.delete_patient', patient_id=patient.id) }}" style="display:inline;" onsubmit="return confirm('Are you sure?');">
+                                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted">No patients in the system yet.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-lg-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <a href="{{ url_for('main.create_patient') }}" class="btn btn-outline-primary w-100 mb-2">
+                                        <i class="bi bi-file-person"></i> Create New Patient
+                                    </a>
+                                </div>
+                                <div class="col-md-6">
+                                    <a href="{{ url_for('main.manage_users') }}" class="btn btn-outline-primary w-100 mb-2">
+                                        <i class="bi bi-key"></i> Manage Users
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
